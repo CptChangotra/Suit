@@ -66,7 +66,8 @@ examples/            example decks; sample.suit.json is compiled into the editor
 tools/               checks against the installed Manim, the smoke test, the library
 docker/              what the Docker image needs besides the programs
 packaging/           the installers: appimage/, linux/, macos/, windows/, bundle.py
-.github/workflows/   the build and tests on GitHub's Macs
+.github/workflows/   Suit for Macs and for Windows, built and tried on GitHub; everything
+                     a release has
 ```
 
 ## Tests
@@ -264,10 +265,15 @@ to install the package in a clean `fedora` container and draw a formula there.
 [NSIS](https://nsis.sourceforge.io):
 
 ```bash
-rustup target add x86_64-pc-windows-gnu
+rustup toolchain install 1.100.1 --target x86_64-pc-windows-gnu
 sudo apt install mingw-w64 nsis python3-venv   # Fedora: mingw64-gcc mingw32-nsis
-packaging/windows/build-windows.sh
+RUSTUP_TOOLCHAIN=1.100.1 packaging/windows/build-windows.sh
 ```
+
+Not with Rust 1.101: with GNU ld 2.41 its programs end as they start on Windows
+(0xC0000005), though they run under Wine. The script looks for what causes it, wrong
+relocations, and stops when it finds any, so it also tells when a newer Rust or linker
+is fine again.
 
 The Python for Windows is not run to make it: the packages' wheels for Windows are
 unpacked into it by `pip install --target --platform win_amd64`. TinyTeX for Windows
@@ -337,8 +343,26 @@ hardened runtime (`entitlements.plist` says what Suit's Python needs there) and
 tried yet, for want of a Developer ID.
 
 The Windows setup is not signed either. Windows therefore warns before running it.
+**Actions → Windows → Run workflow** (`.github/workflows/windows.yml`) builds it on Linux
+and tries it on Windows with `packaging/windows/test-windows.ps1`.
 
 ### Publishing a release
+
+1. **Raise the version**: in `Cargo.toml` (`[workspace.package]`), with `cargo update
+   --workspace` for `Cargo.lock` and `packaging/rust-notices.py` for the crates' notices;
+   the file names in the README and in [Installing](02-installing.md); and an entry in
+   `%changelog` of `packaging/linux/suit.spec`.
+2. **Say what is new** in `packaging/RELEASE_NOTES.md`, in place of what it says about the
+   version before.
+3. Push to `main`, and on GitHub choose **Actions → Release → Run workflow**
+   (`.github/workflows/release.yml`). GitHub's computers build the Windows setup, the
+   AppImage, the Fedora package and the disk image for Macs, and try each: on six Linux
+   distributions, on a clean Fedora, on macOS 15 and 26, and on Windows
+   (`packaging/windows/test-windows.ps1`, which installs over the newest release, uses
+   and removes it). The pictures of the windows are under *Artifacts*. If all of it works,
+   a **draft** of the release is prepared with the files, their checksums and the notes.
+4. Look at the draft under **Releases**, and press **Publish release** (behind the pencil).
+   That also makes the tag.
 
 Suit [updates itself](02-installing.md#updates) from the releases on GitHub
 (`crates/update`), so a release has to be what it looks for:
@@ -362,6 +386,12 @@ Asking GitHub and downloading are tried against the real releases with
 `cargo test -p suit-update --test live -- --ignored`. Installing itself is tried in the
 tests for the AppImage and for the script that finishes on a Mac; on Windows, on a Mac
 and on Fedora it is to be tried by hand, with a release made for that.
+
+### The Arch package
+
+`packaging/arch/PKGBUILD` builds Suit and says where it goes. `build-pkg.sh` beside it
+runs that in a container, and `test-pkg.sh` installs the package into a clean one and
+runs `packaging/linux/try.sh` there.
 
 ## The Docker image
 

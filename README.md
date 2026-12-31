@@ -8,7 +8,7 @@
 mathematical presentations by clicking instead of writing Python, and see every step
 exactly as Manim draws it.
 
-![A tangent gliding along the graph of 1/x, with its slope shown as a number](docs/images/tangent.png)
+![Suit in half a minute: a formula is typed and dragged into place, its graph is drawn and coloured, a tangent glides along it, and the slide is presented full screen](docs/images/demo.gif)
 
 Manim makes beautiful mathematical animations, from code.
 [manim-slides](https://manim-slides.eertmans.be/) turns them into slides, also from code.
@@ -46,53 +46,54 @@ approximation.
 - **Export** ordinary Python for manim-slides, to render the talk yourself.
 - **Undo for everything**, and nothing lost to a crash or a power cut: unsaved changes are
   offered back the next time Suit starts.
-- **A light and a dark look**, or as the system is.
+- **A light and a dark look**, or as the system is, which on
+  [Omarchy](docs/17-omarchy.md) means in the colours of its theme.
 
 ## Get it running
 
-There are three ways:
+There are four ways:
 
 | Way | For |
 |---|---|
-| [An installer](#with-an-installer) | Windows, any Linux (the AppImage), and Fedora |
+| [An installer](#with-an-installer) | Windows, Macs with Apple silicon, any Linux (the AppImage), and Fedora |
+| [A package](docs/02-installing.md#with-a-package-on-arch-and-omarchy) | Arch and Omarchy, built from this folder |
 | [Docker](#with-docker) | Any system. Suit runs in your web browser. |
 | [From the source](#without-docker-linux) | Linux, and people who want to change Suit |
 
 ### With an installer
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
-Suit 1.1.1 is made for Fedora so far; for Windows, Macs and the AppImage, the newest is
-[Suit 1.0.1](https://github.com/M-Akram-H/Suit/releases/tag/v1.0.1). Each brings everything Suit needs: a Python of Suit's own with Manim in it, for Suit
+Each brings everything Suit needs: a Python of Suit's own with Manim in it, for Suit
 alone, and LaTeX for formulas. Nothing is downloaded afterwards, and no other Python on
 the computer is used or changed.
 
-**Windows 10 or 11**: `Suit-1.0.1-Setup.exe`
+**Windows 10 or 11**: `Suit-1.2.2-Setup.exe`
 
 1. Run it. If Windows says *Windows protected your PC*, choose **More info** and then
    **Run anyway**: the installer is not signed. No administrator is needed.
 2. Start **Suit** from the last page, the Start menu or the desktop.
 
-**A Mac with Apple silicon, macOS 14 or newer**: `Suit-1.0.1-arm64.dmg`
+**A Mac with Apple silicon, macOS 14 or newer**: `Suit-1.2.2-arm64.dmg`
 
 1. Open it and agree to the licence (MIT).
 2. Drag **Suit** onto **Applications**, and open it from there. The first time, macOS
    blocks it, as it does every app Apple has not notarized: allow it under **System
    Settings → Privacy & Security → Open Anyway**.
 
-**Any Linux**: `Suit-1.0.1-x86_64.AppImage`, one file that installs nothing
+**Any Linux**: `Suit-1.2.2-x86_64.AppImage`, one file that installs nothing
 
 ```bash
-chmod +x Suit-1.0.1-x86_64.AppImage
-./Suit-1.0.1-x86_64.AppImage
+chmod +x Suit-1.2.2-x86_64.AppImage
+./Suit-1.2.2-x86_64.AppImage
 ```
 
 The first time, it adds itself to your applications menu; after that, start it from
 there, or double-click the file or a deck.
 
-**Fedora**: `suit-1.1.1-1.fc44.x86_64.rpm`
+**Fedora**: `suit-1.2.2-1.fc44.x86_64.rpm`
 
 ```bash
-sudo dnf install ./suit-1.1.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.2.2-1.fc44.x86_64.rpm
 ```
 
 `dnf` adds the LaTeX packages from Fedora's own. Then start **Suit** from the
@@ -188,6 +189,7 @@ python3 -m venv .venv
 | [Graphs and tangents](docs/07-graphs-and-tangents.md) · [Formulas](docs/08-formulas.md) | The mathematical side |
 | [Slides and presenting](docs/09-slides-and-presenting.md) · [Saving and exporting](docs/10-saving-and-exporting.md) | Giving the talk |
 | [The library](docs/16-the-library.md) | Pieces and templates to start from, and keeping your own |
+| [Suit on Omarchy](docs/17-omarchy.md) | The bar widget, the deck picker and the theme |
 | [Problems](docs/11-problems.md) · [Troubleshooting](docs/15-troubleshooting.md) | When something is wrong |
 | [How it works](docs/12-how-it-works.md) · [The deck file](docs/13-deck-file-format.md) · [Developing](docs/14-developing.md) | The inside |
 | [The specification](docs/spec/manim-core.md) | The formal definition of what a deck means |
@@ -226,8 +228,9 @@ Suit is at version 1.0. These are its edges:
 
 - It has been built and tested on **Linux (x86-64)**: directly, in Docker, from the
   Fedora package, and from the AppImage on six distributions. The **Windows** installer is
-  built on Linux and has been tried under Wine, where it installs, updates and uninstalls;
-  it has not been run on a real Windows PC yet. The **Mac** disk image (Apple silicon,
+  built on Linux and tried on GitHub's Windows Server 2025, where it installs over an
+  older Suit, draws, exports, opens its window and uninstalls; it has not been tried by
+  hand on a Windows PC yet. The **Mac** disk image (Apple silicon,
   macOS 14 on) is built and tested on GitHub's Macs, on macOS 15 and 26, where Suit draws,
   exports and opens decks from the Finder; nobody has used it on a Mac by hand yet, and it
   is not notarized, so macOS asks once before it first starts. Docker on macOS, Windows

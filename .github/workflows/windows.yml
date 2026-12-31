@@ -1,0 +1,82 @@
+# Suit for Windows: the setup program is built on Linux (packaging/windows/build-windows.sh)
+# and then tried on Windows, as a person would use it: installed over an older Suit, used
+# and removed (packaging/windows/test-windows.ps1).
+#
+# It is started by hand: Actions, then Windows, then Run workflow on `main`; and by
+# release.yml, which takes the setup program from it.
+name: Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Try the setup that this earlier run built (its number), instead of building one"
+        type: string
+  workflow_call:
+    inputs:
+      run:
+        type: string
+
+permissions:
+  contents: read
+  actions: read # for the setup of an earlier run
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the setup program
+    if: ${{ !inputs.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64 nsis python3-venv
+          # Not the newest: build-windows.sh says why.
+          rustup toolchain install 1.100.1 --profile minimal --target x86_64-pc-windows-gnu
+          rustup default 1.100.1
+          rustc --version
+      - name: Build the setup program
+        run: packaging/windows/build-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-windows
+          path: out/dist/Suit-*-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: Try it on Windows
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.run) }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suit-windows
+          path: out/dist
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      # The newest that is published, which is what most people update from.
+      - name: Get the Suit that is updated
+        shell: pwsh
+        run: gh release download --pattern "*-Setup.exe" --dir out/older
+      - name: Install, update, use and remove it
+        shell: pwsh
+        run: packaging\windows\test-windows.ps1 -Older (Get-Item out\older\*-Setup.exe).FullName
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-windows
+          path: out/windows-test/
+          retention-days: 7

@@ -13,7 +13,7 @@ use suit_sig::{AnimParam, AnimParamType, Role};
 use crate::{
     SuitApp,
     editors::{self, Scope, Slot},
-    style,
+    objects, style,
     theme::{self, icon},
 };
 
@@ -212,6 +212,9 @@ impl SuitApp {
         let mut add = None;
         let mut duplicate = false;
         ui.horizontal_wrapped(|ui| {
+            // Closer set than elsewhere, so that two rows hold them at the panel's usual width.
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.spacing_mut().button_padding.x = 6.0;
             ui.add_enabled_ui(target.is_some(), |ui| {
                 let Some(target) = &target else {
                     for (glyph, label) in [
@@ -496,12 +499,7 @@ impl SuitApp {
                     .show(ui, |ui| {
                         for object in &free {
                             let mut ticked = chosen.contains(&object.var);
-                            let state = match object.state {
-                                State::Is(Presence::On) => "",
-                                State::Is(Presence::Off) => "  (not on the slide)",
-                                State::Is(Presence::Spent) => "  (used up)",
-                                State::Mixed => "  (partly on the slide)",
-                            };
+                            let state = objects::presence(object.state);
                             let label = format!("{}{state}", session.name(object.var));
                             if ui.checkbox(&mut ticked, label).changed() {
                                 match ticked {

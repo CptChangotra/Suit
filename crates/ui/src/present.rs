@@ -5,13 +5,16 @@
 //! N for the notes: a second window with what to say, what comes next and how long it has
 //! been, to keep on the screen the audience does not see.
 
+use crate::stage::repaint_in;
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, vec2};
+use suit_core::Rgba;
 use suit_engine::{PresentOptions, Presenter, Session};
 
 use crate::{
     SuitApp,
     canvas::{Cached, Frame, Raster, rasterize},
     style::{UV, WARNING},
+    theme,
 };
 
 /// Frames are painted no taller than this and stretched to the screen from there: on a very
@@ -203,6 +206,12 @@ impl SuitApp {
             presenting.began.get_or_insert(now);
         }
         if presenter.is_running() {
+            match presenter.next_frame_in(config, session.deck.config.fps) {
+                Some(wait) => repaint_in(&ctx, wait),
+                None => ctx.request_repaint(),
+            }
+        } else if shown.is_some() && !presenter.is_paused() && presenter.is_waiting() {
+            // It has just moved on by itself: what comes next starts with the next frame.
             ctx.request_repaint();
         }
         leave |= presenter.is_over();
@@ -211,18 +220,20 @@ impl SuitApp {
         painter.rect_filled(whole, 0.0, Color32::BLACK);
         let frame = Frame::of(&session.deck.config);
         let rect = frame.fit(whole);
-        let faint = Color32::from_white_alpha(90);
+        let background = session.deck.config.background;
+        let faint = theme::faint_on(Rgba::BLACK);
         let picture =
             shown.and_then(|(slide, index)| Some((slide, index, session.clip_of(slide)?)));
+        let covered = picture.is_some();
         match picture {
             Some((slide, index, clip)) => {
                 let rows = (rect.height() * ctx.pixels_per_point()).min(MOST_ROWS);
                 let size = [rows * frame.aspect(), rows].map(|side| side.round() as u32);
-                let background = session.deck.config.background;
                 let Presenting {
                     picture, raster, ..
                 } = presenting;
-                let texture = picture.get(&ctx, "presentation", (slide, index, size), || {
+                let key = (slide, clip.still_since(index), size);
+                let texture = picture.get(&ctx, "presentation", key, || {
                     raster.draw(clip.frame(index), frame, background, size, None)
                 });
                 painter.image(texture, rect, UV, Color32::WHITE);
@@ -251,7 +262,12 @@ impl SuitApp {
         let presenter = &presenting.presenter;
         let (place, count) = presenter.place();
         let corner = |at: egui::Pos2, anchor: Align2, text: String| {
-            painter.text(at, anchor, text, FontId::proportional(13.0), faint);
+            // The slide reaches the corner, or leaves it black.
+            let color = match covered && rect.contains(at) {
+                true => theme::faint_on(background),
+                false => faint,
+            };
+            painter.text(at, anchor, text, FontId::proportional(13.0), color);
         };
         corner(
             whole.right_bottom() - vec2(14.0, 10.0),

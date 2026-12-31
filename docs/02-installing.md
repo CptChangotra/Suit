@@ -12,9 +12,6 @@ There are six ways to run Suit.
 | [**From the source**](#without-docker-on-linux) | Developers | Rust, Python, Manim, LaTeX |
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
-Suit 1.1.1 is made for Fedora so far; for Windows, Macs and the AppImage, the newest is
-[Suit 1.0.1](https://github.com/M-Akram-H/Suit/releases/tag/v1.0.1), and its file names
-below say 1.0.1.
 
 All four bring the Python Suit draws with, with Manim and everything Manim needs
 installed into it, in Suit's own folder. It is for Suit alone: no other program uses it,
@@ -61,7 +58,7 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-1.0.1-Setup.exe` (157 MB) and run it.
+1. Download `Suit-1.2.2-Setup.exe` (155 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
@@ -94,7 +91,7 @@ program asks whether that may go: Suit no longer uses it.
 
 ### For many computers
 
-`Suit-1.0.1-Setup.exe /S` installs, or updates, without a window and without asking;
+`Suit-1.2.2-Setup.exe /S` installs, or updates, without a window and without asking;
 `/D=C:\Path\To\Suit`, last on the line, chooses the folder. It installs for the account
 that runs it. `uninstall.exe /S`, in Suit's folder, removes it the same way.
 
@@ -118,18 +115,14 @@ the theme) should go as well. The pieces and templates you kept in the
 
 ### What it was tested on
 
-The Windows build is made on Linux, and there has been no Windows PC to try it on. Under
-[Wine](https://www.winehq.org/) 9, which runs Windows programs on Linux, the setup
-program installs fresh, silently (`/S`, in half a minute) and over Suit 0.2 (replacing its
-Start-menu folder with one entry and keeping the choices), writes what Windows needs to list it in Settings → Apps, to
-offer it for `.json` files and to start it from **Run**, and uninstalls cleanly, leaving
-the library. The installed `suit-cli` checks decks and finds the Python and the LaTeX
-that came with it; that LaTeX typesets Manim's formulas into the same shapes as on Linux;
-and every package Manim uses loads in that Python but NumPy, which calls a function of
-Windows' C library (`crealf`) that Wine 9 does not have, and Wine stops it. Drawing with
-Manim could therefore not be tried there. If something fails on your PC, `suit-cli
-doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found; please
-[report it](15-troubleshooting.md#reporting-a-problem).
+The Windows build is made on Linux and tried on GitHub's computers, on Windows Server
+2025, which is close to Windows 11: the setup program installs silently (`/S`) over Suit
+1.0.1; `suit-cli` finds the Python and the LaTeX that came with it and draws a text and a
+formula with them; it makes a PDF and a website of the sample deck; the window opens on
+the deck; and uninstalling removes Suit and leaves the decks. Those computers have no
+screen and no graphics card, so how smoothly Suit runs on a PC is not known from this. If
+something fails on yours, `suit-cli doctor` ([chapter 15](15-troubleshooting.md)) says
+what Suit found; please [report it](15-troubleshooting.md#reporting-a-problem).
 
 ## With the disk image, on a Mac
 
@@ -142,7 +135,7 @@ image.
 
 ### Installing
 
-1. Download `Suit-1.0.1-arm64.dmg` (210 MB) and open it.
+1. Download `Suit-1.2.2-arm64.dmg` (211 MB) and open it.
 2. macOS shows Suit's licence first, the MIT licence; **Agree** opens the disk image.
 3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
    image (the ⏏ beside it in the Finder's sidebar); the `.dmg` file can go.
@@ -220,10 +213,10 @@ on them. About 230 MB for the file. Nothing else: no Python, no LaTeX, no admini
 
 ### Running it
 
-1. Download `Suit-1.0.1-x86_64.AppImage` (223 MB).
+1. Download `Suit-1.2.2-x86_64.AppImage` (223 MB).
 2. Make it a program: in the file manager, **Properties → Permissions → Allow executing
-   file as program**; or in a terminal, `chmod +x Suit-1.0.1-x86_64.AppImage`.
-3. Double-click it, or run `./Suit-1.0.1-x86_64.AppImage`.
+   file as program**; or in a terminal, `chmod +x Suit-1.2.2-x86_64.AppImage`.
+3. Double-click it, or run `./Suit-1.2.2-x86_64.AppImage`.
 
 The first time it starts, Suit adds itself to your applications menu, with its icon, and
 tells your desktop that decks (`name.suit.json`) open in it, so that a double-click on one
@@ -231,7 +224,7 @@ does. That is all it adds, and only for your account (in `~/.local/share`). Keep
 where it is, say in `~/Applications`: if you move it, the next start updates the menu
 entry; if you delete it, the entry leaves the menu by itself.
 
-`./Suit-1.0.1-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
+`./Suit-1.2.2-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
 the same file ([chapter 10](10-saving-and-exporting.md#the-command-line)).
 
 **Updating**: Suit [updates itself](#updates): the newer AppImage is downloaded into the
@@ -247,7 +240,7 @@ is moved. What Suit kept (what Manim typeset, the decks opened lately, your libr
 **If it does not start** and a terminal says something about FUSE: an AppImage opens
 itself with the system's `fusermount3` (or `fusermount`), which desktops have and some
 minimal installations leave out. Install the package `fuse3`, or start it with
-`./Suit-1.0.1-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
+`./Suit-1.2.2-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
 little slower to start.
 
 ### What goes where
@@ -283,10 +276,10 @@ repeats the tests in containers.
 
 ### Installing
 
-Download `suit-1.1.1-1.fc44.x86_64.rpm` (138 MB) and install it:
+Download `suit-1.2.2-1.fc44.x86_64.rpm` (138 MB) and install it:
 
 ```bash
-sudo dnf install ./suit-1.1.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.2.2-1.fc44.x86_64.rpm
 ```
 
 `dnf` brings the LaTeX packages Manim's formulas use from Fedora's own, and the Cairo and
@@ -327,6 +320,23 @@ Manim drew texts and formulas with Fedora's LaTeX; a deck became a PDF and a web
 the window opened on the sample deck, its slides drawn by Manim. It has not been tried on
 a Fedora desktop with a real screen, where the launcher entry, the icon and opening a deck
 by double click come into play. `packaging/linux/test-rpm.sh` repeats this test.
+
+## With a package, on Arch and Omarchy
+
+This package holds what the Fedora one does: Suit and a Python of its own with Manim in
+it; LaTeX comes from Arch. On [Omarchy](17-omarchy.md) it also brings `suit-omarchy`.
+Build and install it from this folder:
+
+```bash
+cd packaging/arch && makepkg -si
+```
+
+`packaging/arch/build-pkg.sh` builds it in a container instead, with Docker or, with
+`DOCKER=podman`, Podman, and installs nothing; the package is left in `out/dist/`. Both
+need 64-bit x86.
+
+`pacman -R suit` takes it all away; your decks and your own [library](16-the-library.md)
+stay. Suit does not update this package by itself: build the new version the same way.
 
 ## With Docker, on any machine
 

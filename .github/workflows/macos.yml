@@ -3,8 +3,9 @@
 # the Python and TinyTeX it brings, and the disk image is tested as it would be used
 # (packaging/macos/test-macos.sh) on macOS 15 and macOS 26.
 #
-# It is started by hand: Actions, then macOS, then Run workflow on `main`. It also runs
-# when a branch called `macos` is pushed, should there be one again. A Mac's minutes
+# It is started by hand: Actions, then macOS, then Run workflow on `main`; and by
+# release.yml, which takes the disk image from it. It also runs when a branch called
+# `macos` is pushed, should there be one again. A Mac's minutes
 # count ten times against the account's Actions minutes, so what can be kept between runs
 # is kept: the downloads, the Cairo compiled for pycairo and the Rust build. The disk
 # image is kept for two days only, being large.
@@ -14,6 +15,7 @@ on:
   push:
     branches: [macos]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -72,7 +74,16 @@ jobs:
           export SUIT_PYTHON="$resources/python/bin/python3"
           export PATH="$resources/TinyTeX/bin/universal-darwin:$PATH"
           cargo test --release --locked --workspace --target aarch64-apple-darwin \
-            --target-dir target/macos --no-fail-fast -- --include-ignored
+            --target-dir target/macos --no-fail-fast -- --include-ignored \
+            --skip the_newest_release_is_found_and_its_files_download_whole
+      # Suit asks GitHub without signing in. GitHub answers only so many such questions an
+      # hour from one address, and its Macs share theirs: being refused here says nothing
+      # about Suit, so it is seen, and the rest goes on.
+      - name: Ask GitHub for the newest release, as Suit does
+        continue-on-error: true
+        run: |
+          cargo test --release --locked -p suit-update --target aarch64-apple-darwin \
+            --target-dir target/macos --test live -- --ignored
       - name: Test the disk image
         run: packaging/macos/test-macos.sh out/dist/Suit-*-arm64.dmg out/macos-test
       - uses: actions/upload-artifact@v7

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "apps/*"]
 
 [workspace.package]
-version = "1.1.1"
+version = "1.2.2"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/M-Akram-H/Suit"
@@ -30,6 +30,12 @@ tiny-skia = "0.12"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# What is shipped is compiled as one piece per crate and optimised across crates: it
+# takes longer to build, and runs faster.
+[profile.release]
+lto = "thin"
+codegen-units = 1
 
 [profile.dev]
 opt-level = 1

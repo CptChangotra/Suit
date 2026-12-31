@@ -27,15 +27,14 @@ use suit_sig::Signature;
 
 /// The scene after every step of a deck, in deck order.
 #[derive(Clone, Debug, Default, Deserialize)]
+#[serde(from = "written::Snapshots")]
 pub struct Snapshots {
     /// The first slide reported: the ones before it were not asked for.
-    #[serde(default)]
     pub first: usize,
     pub steps: Vec<Snapshot>,
     /// Why the run stopped early, if it did; the steps before it are still valid.
     pub error: Option<String>,
     /// What was found odd on the way, without it stopping the run.
-    #[serde(default)]
     pub remarks: Vec<Remark>,
 }
 
@@ -67,7 +66,7 @@ pub struct Remark {
     pub horizontal: Vec<f64>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct Snapshot {
     pub slide: usize,
     /// The command this is the state after; `None` for the state a slide starts in.
@@ -76,6 +75,111 @@ pub struct Snapshot {
     pub drawn: Vec<Drawn>,
     /// Where each named object is, whether or not it is on scene.
     pub boxes: BTreeMap<VarId, Bounds>,
+    /// What each named object is made of, whether or not it is on scene.
+    pub parts: BTreeMap<VarId, Arc<Part>>,
+}
+
+/// An object as Manim made it: what it is, in a few words, and its parts, which only
+/// Manim knows. How many letters has a formula, and is the first part of a mapping the
+/// oval or the elements?
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(from = "written::Part")]
+pub struct Part {
+    /// The words it shows in quotation marks (`“b”`), or what kind of thing it is.
+    pub label: String,
+    /// The parts by their numbers. `None` where the number stands for the object itself:
+    /// Manim counts an object that has an outline of its own as its own first part.
+    pub parts: Vec<Option<Part>>,
+}
+
+impl Part {
+    /// The part at `path`; `Err` is how much of the path there is.
+    pub fn at(&self, path: &[u32]) -> Result<&Part, usize> {
+        let mut part = self;
+        for (depth, &index) in path.iter().enumerate() {
+            match part.parts.get(index as usize) {
+                Some(Some(child)) => part = child,
+                Some(None) => {}
+                None => return Err(depth),
+            }
+        }
+        Ok(part)
+    }
+}
+
+/// What the probe writes, where that is not how it is kept.
+mod written {
+    use std::{collections::BTreeMap, sync::Arc};
+
+    use serde::Deserialize;
+    use suit_core::{NodeId, VarId};
+
+    use super::{Bounds, Drawn, Remark};
+
+    #[derive(Deserialize)]
+    pub struct Snapshots {
+        #[serde(default)]
+        first: usize,
+        steps: Vec<Snapshot>,
+        error: Option<String>,
+        #[serde(default)]
+        remarks: Vec<Remark>,
+        /// The make-ups there are, each once: most objects have the same after every step.
+        #[serde(default)]
+        trees: Vec<super::Part>,
+    }
+
+    #[derive(Deserialize)]
+    struct Snapshot {
+        slide: usize,
+        node: Option<NodeId>,
+        drawn: Vec<Drawn>,
+        boxes: BTreeMap<VarId, Bounds>,
+        /// Per object, which of the `trees` it is.
+        #[serde(default)]
+        parts: BTreeMap<VarId, usize>,
+    }
+
+    impl From<Snapshots> for super::Snapshots {
+        fn from(written: Snapshots) -> super::Snapshots {
+            let trees: Vec<Arc<super::Part>> = written.trees.into_iter().map(Arc::new).collect();
+            let kept = |step: Snapshot| super::Snapshot {
+                slide: step.slide,
+                node: step.node,
+                drawn: step.drawn,
+                boxes: step.boxes,
+                parts: step
+                    .parts
+                    .into_iter()
+                    .filter_map(|(var, tree)| Some((var, trees.get(tree)?.clone())))
+                    .collect(),
+            };
+            super::Snapshots {
+                first: written.first,
+                steps: written.steps.into_iter().map(kept).collect(),
+                error: written.error,
+                remarks: written.remarks,
+            }
+        }
+    }
+
+    /// An object without parts is written as its label alone.
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    pub enum Part {
+        Whole(String),
+        Made(String, Vec<Option<super::Part>>),
+    }
+
+    impl From<Part> for super::Part {
+        fn from(written: Part) -> super::Part {
+            let (label, parts) = match written {
+                Part::Whole(label) => (label, Vec::new()),
+                Part::Made(label, parts) => (label, parts),
+            };
+            super::Part { label, parts }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -170,6 +274,18 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// The first of the run of like frames that `index` is in. While nothing moves, as
+    /// in a `Wait`, frame after frame draws the same outlines: one picture does for them.
+    pub fn still_since(&self, index: usize) -> usize {
+        let Some(shown) = self.frames.get(index) else {
+            return index;
+        };
+        let other = self.frames[..index]
+            .iter()
+            .rposition(|frame| frame != shown);
+        other.map_or(0, |other| other + 1)
+    }
+
     /// What is drawn in frame `index`, back to front.
     pub fn frame(&self, index: usize) -> impl Iterator<Item = &Drawn> {
         let drawn = self.frames.get(index).map_or(&[][..], Vec::as_slice);
@@ -655,6 +771,12 @@ impl Sidecar {
         let errors =
             fs::File::create(&log).map_err(|e| format!("cannot write {}: {e}", log.display()))?;
         let mut python = self.command();
+        // This Python is kept running, and a recording makes and frees millions of small
+        // objects: its own allocator is left holding almost twice what is in use, where
+        // the C library's hands it back (see `server.py`).
+        if cfg!(target_os = "linux") && env::var_os("PYTHONMALLOC").is_none() {
+            python.env("PYTHONMALLOC", "malloc");
+        }
         // Unbuffered, so that answers arrive when they are given; and reading and writing
         // UTF-8 whatever the system's own habit is, or a name with an accent in a path
         // would arrive as something else on Windows.
@@ -805,6 +927,11 @@ impl Prober {
             sidecar,
             server: None,
         }
+    }
+
+    /// Lets the Python process go, with all it holds; the next probe starts another.
+    pub fn rest(&mut self) {
+        self.server = None;
     }
 
     /// The Python process in use, if one has been started and is still there.
@@ -1052,5 +1179,20 @@ mod places {
         assert_eq!(usual(r"C:\Users\ada"), PathBuf::from(r"C:\Users\ada"));
         let elsewhere = r"\\?\UNC\server\share";
         assert_eq!(usual(elsewhere), PathBuf::from(elsewhere));
+    }
+}
+
+#[cfg(test)]
+mod still_tests {
+    use super::Clip;
+
+    #[test]
+    fn frames_that_draw_the_same_share_a_picture() {
+        let clip = Clip {
+            frames: vec![vec![0], vec![1], vec![1], vec![1], vec![0]],
+            ..Clip::default()
+        };
+        let firsts: Vec<usize> = (0..6).map(|index| clip.still_since(index)).collect();
+        assert_eq!(firsts, [0, 1, 1, 1, 4, 5]);
     }
 }
